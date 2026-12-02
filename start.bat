@@ -1,12 +1,24 @@
 @echo off
+setlocal
 chcp 65001 >nul
-echo ============================================
-echo  SVD 图像压缩实验：实验 -^> 绘图 -^> 报告 一键运行
-echo  换图后请直接运行本脚本，保证图、表、报告一致
-echo ============================================
+cd /d "%~dp0"
+title SVD Image Compression - experiment / plots / report
 
-"C:\Users\Administrator\miniconda3\envs\yolov8\python.exe" "%~dp0src\run_all.py" %*
+echo ============================================================
+echo  SVD image compression: experiment -^> plots -^> report
+echo  (one command keeps figures, tables and the report in sync)
+echo ============================================================
+echo.
+
+set "PY=C:\Users\Administrator\miniconda3\envs\yolov8\python.exe"
+if not exist "%PY%" set "PY=python"
+
+"%PY%" "%~dp0src\run_all.py" %*
+set "CODE=%ERRORLEVEL%"
 
 echo.
-echo 运行结束。若上面出现“错误”提示，请按提示先运行缺少的步骤。
+if "%CODE%"=="0" echo Done. See results\ and report\ folders for updated outputs.
+if not "%CODE%"=="0" echo FAILED with exit code %CODE%. Read the messages above.
+echo.
 pause
+endlocal
