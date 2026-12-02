@@ -14,7 +14,7 @@
   "preprocess": "EXIF 摆正 -> 灰度 -> 中心裁剪为正方形 -> LANCZOS 缩放到 NxN -> 除以 255 归一化",
   "rank": 512,
   "k_for_energy_95": 1,
-  "timestamp": "2026-12-02T19:03:02+08:00",
+  "timestamp": "2026-12-02T19:21:16+08:00",
   "environment": {
     "python": "3.11.18",
     "numpy": "2.3.5",

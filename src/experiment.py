@@ -5,7 +5,8 @@
 * ``results/metrics.csv``        —— 全局 SVD 的压缩率、MSE、PSNR、能量占比；
 * ``results/metrics_block.csv``  —— 全局/2x2 分块/4x4 分块的 PSNR–压缩率曲线（图 4 底稿）；
 * ``results/block_gap.csv``      —— 等存储预算下全局 SVD 与分块 SVD 的 PSNR 对比；
-* ``results/source.json``        —— 图像来源、预处理与软件版本，供报告引用。
+* ``results/source.json``        —— 图像来源、预处理与软件版本，供报告引用；
+* ``results/checks.json``        —— 检验结果与误差数字，供报告引用。
 
 同时执行大纲要求的“检验”：PSNR 单调上升、MSE 单调下降、压缩率公式与存储元素数一致、
 实测 MSE 与 Eckart-Young 解析值吻合、Parseval 能量恒等式成立、满秩重建无误差。
@@ -338,6 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     checker.check("Parseval 能量恒等式 sum(sigma_i^2) = ||A||_F^2", parseval < 1e-12, f"相对偏差 {parseval:.1e}")
     full_err = core.mse(A, core.reconstruct(info["U"], s, info["Vt"], min(M, N)))
     checker.check("满秩重建误差接近机器精度", full_err < 1e-20, f"MSE = {full_err:.1e}")
+    skimage_gap: float | None = None
     try:
         from skimage.metrics import peak_signal_noise_ratio as sk_psnr
 
@@ -346,9 +348,23 @@ def main(argv: list[str] | None = None) -> int:
         for k, row in zip(k_grid, rows):
             Ak = core.reconstruct(U, s, Vt, k)
             max_gap = max(max_gap, abs(float(sk_psnr(A, Ak, data_range=1.0)) - row["psnr"]))
+        skimage_gap = max_gap
         checker.check("PSNR 与 scikit-image 实现一致", max_gap < 1e-9, f"最大偏差 {max_gap:.1e} dB")
     except Exception as exc:  # pragma: no cover - 可选依赖
         print(f"[SKIP] PSNR 与 scikit-image 交叉核对（{exc.__class__.__name__}: {exc}）")
+
+    checks_path = outdir / "checks.json"
+    checks = {
+        "all_passed": checker.ok,
+        "summary": checker.summary(),
+        "items": [{"name": name, "passed": flag, "detail": detail} for name, flag, detail in checker.items],
+        "max_rel_mse_error": rel_err,
+        "parseval_rel_error": parseval,
+        "full_rank_mse": full_err,
+        "psnr_vs_skimage_max_gap_db": skimage_gap,
+    }
+    checks_path.write_text(json.dumps(checks, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"已写出：{checks_path.relative_to(ROOT)}")
 
     elapsed = time.perf_counter() - t0
     print()

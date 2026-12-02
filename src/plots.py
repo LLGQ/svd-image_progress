@@ -102,15 +102,15 @@ def fig1_reconstruction(image_path: Path, size: int, rows: list[dict]) -> None:
     for k in (5, 20, 50, 100, 200):
         panels.append((k, core.reconstruct(U, s, Vt, k), k))
 
-    fig, axes = plt.subplots(2, 3, figsize=(9.0, 6.2))
+    fig, axes = plt.subplots(2, 3, figsize=(7.0, 4.7))
     for ax, (k, img, title) in zip(axes.ravel(), panels):
         ax.imshow(np.clip(img, 0.0, 1.0), cmap="gray", vmin=0.0, vmax=1.0, interpolation="nearest")
         ax.set_axis_off()
         if k == 0:
             ax.set_title(title, fontsize=10)
         else:
-            ax.set_title(f"k = {k}，PSNR = {psnr_of[k]:.2f} dB，ρ = {cr_of[k]:.3f}", fontsize=9.5)
-    fig.suptitle("截断 SVD 的重建效果：k 越大细节越清楚，但存储也越多", fontsize=11)
+            ax.set_title(f"k = {k}\nPSNR = {psnr_of[k]:.2f} dB，ρ = {cr_of[k]:.3f}", fontsize=8.5)
+    fig.suptitle("截断 SVD 的重建效果：k 越大细节越清楚，但存储也越多", fontsize=9.5)
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     save(fig, "fig1_reconstruction.png")
 
@@ -120,15 +120,16 @@ def fig2_singular_values(A: np.ndarray) -> None:
     s = core.svd_decompose(A)[1]
     eta = core.cumulative_energy(s)
     idx = np.arange(1, s.size + 1)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 3.4))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.8, 2.9))
 
     ax1.semilogy(idx, s, color="#1f4e79", lw=1.2)
+    loffsets = {5: (10, 10), 50: (14, -20), 200: (12, 10)}
     for k in (5, 50, 200):
         ax1.axvline(k, color="#c00000", ls=":", lw=1.0)
         ax1.annotate(
             rf"$k={k}$：$\sigma_{{{k}}}={s[k - 1]:.2f}$",
             xy=(k, s[k - 1]),
-            xytext=(12, 12),
+            xytext=loffsets[k],
             textcoords="offset points",
             fontsize=7.5,
             color="#c00000",
@@ -142,16 +143,17 @@ def fig2_singular_values(A: np.ndarray) -> None:
 
     ax2.plot(idx, 100.0 * eta, color="#2e7d32", lw=1.4)
     ax2.axhline(99.9, color="#c00000", ls=":", lw=1.0)
-    ax2.text(s.size * 0.55, 99.62, "99.9% 能量线", color="#c00000", fontsize=7.5, va="center")
-    offsets = {5: (8, -13), 50: (10, -14), 200: (-4, -14)}
+    ax2.text(s.size * 0.03, 97.35, "99.9% 能量线", color="#c00000", fontsize=7.5, va="center")
+    positions = {5: (45, 98.85), 50: (185, 98.25), 200: (330, 97.72)}
     for k in (5, 50, 200):
         ax2.plot([k], [100.0 * eta[k - 1]], "o", color="#c00000", ms=4)
         ax2.annotate(
             rf"$k={k}$：{100.0 * eta[k - 1]:.2f}%",
             xy=(k, 100.0 * eta[k - 1]),
-            xytext=offsets[k],
-            textcoords="offset points",
+            xytext=positions[k],
+            textcoords="data",
             fontsize=7.5,
+            arrowprops=dict(arrowstyle="-", color="0.45", lw=0.5),
         )
     ax2.set_xlabel("保留的奇异值个数 k")
     ax2.set_ylabel(r"累计能量占比 $\eta_k$ / %")
@@ -159,7 +161,7 @@ def fig2_singular_values(A: np.ndarray) -> None:
     ax2.set_xlim(1, s.size)
     ax2.set_ylim(max(90.0, 100.0 * eta[0] - 2.0), 100.15)
 
-    fig.suptitle("奇异值谱：为什么可以只保留前 k 个", fontsize=11)
+    fig.suptitle("奇异值谱：为什么可以只保留前 k 个", fontsize=9.5)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     save(fig, "fig2_singular_values.png")
 
@@ -173,7 +175,7 @@ def fig3_error_curves(A: np.ndarray, rows: list[dict]) -> None:
     psnrs = np.array([float(r["psnr"]) for r in rows])
     theory = np.array([core.theory_mse(s, int(k), M, N) for k in ks])
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.0, 3.4))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.8, 2.9))
 
     ax1.semilogy(ks, mses, "o-", color="#1f4e79", lw=1.4, ms=5, label="实测 MSE")
     ax1.semilogy(ks, theory, "x--", color="#c00000", lw=1.0, ms=5,
@@ -199,7 +201,7 @@ def fig3_error_curves(A: np.ndarray, rows: list[dict]) -> None:
     ax2.set_title(f"PSNR 随 k 单调上升（{psnrs[0]:.1f} → {psnrs[-1]:.1f} dB）")
     ax2.set_ylim(psnrs.min() - 4, psnrs.max() + 5)
 
-    fig.suptitle("重建误差随保留奇异值个数的变化", fontsize=11)
+    fig.suptitle("重建误差随保留奇异值个数的变化", fontsize=9.5)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     save(fig, "fig3_error_curves.png")
 
@@ -214,7 +216,7 @@ def fig4_block_vs_global(rows: list[dict], gap_rows: list[dict]) -> None:
     # 只比较“确实省存储”的区间：压缩率 > 0.8 时分块几乎用尽块内秩，已不属于压缩场景
     window = 0.80
     rows = [r for r in rows if float(r["compression_ratio"]) <= window]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.4, 3.6))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.0))
 
     for key, (method, label, color, ls) in series.items():
         pts = sorted((r for r in rows if r["method"] == method), key=lambda r: float(r["compression_ratio"]))
@@ -255,7 +257,7 @@ def fig4_block_vs_global(rows: list[dict], gap_rows: list[dict]) -> None:
     ax2.legend(loc="upper left", fontsize=7.5)
     ax2.set_ylim(0, max(gap256 + gap128) * 1.18)
 
-    fig.suptitle("分块 SVD 与全局 SVD：同一存储预算下的公平比较", fontsize=11)
+    fig.suptitle("分块 SVD 与全局 SVD：同一存储预算下的公平比较", fontsize=9.5)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     save(fig, "fig4_block_vs_global.png")
 
