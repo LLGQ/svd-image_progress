@@ -13,7 +13,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
 import sys
+import time
 from pathlib import Path
 
 import matplotlib
@@ -82,12 +85,13 @@ def read_csv(path: Path) -> list[dict]:
 
 
 def save(fig, name: str) -> Path:
-    """保存图片并打印路径。"""
+    """保存图片并打印路径与修改时间（确认确实覆盖了旧图）。"""
     FIGDIR.mkdir(parents=True, exist_ok=True)
     path = FIGDIR / name
     fig.savefig(path)
     plt.close(fig)
-    print(f"已保存：{path.relative_to(ROOT)}")
+    stamp = time.strftime("%H:%M:%S", time.localtime(path.stat().st_mtime))
+    print(f"已保存：{path.relative_to(ROOT)}  （{stamp}）")
     return path
 
 
@@ -116,52 +120,40 @@ def fig1_reconstruction(image_path: Path, size: int, rows: list[dict]) -> None:
 
 
 def fig2_singular_values(A: np.ndarray) -> None:
-    """图 2：奇异值衰减（半对数）与累计能量占比。"""
+    """图 2：奇异值衰减（半对数）与累计能量占比。
+
+    为避免不同图像下数值位置不同导致标注重叠，这里只在左图用竖虚线标出
+    k = 5/50/200 三个位置，在右图标出一条 95% 能量参考线并注明所需 k；
+    具体数值在正文中给出。
+    """
     s = core.svd_decompose(A)[1]
     eta = core.cumulative_energy(s)
     idx = np.arange(1, s.size + 1)
+    k95 = core.k_for_energy(s, 0.95)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(6.8, 2.9))
 
     ax1.semilogy(idx, s, color="#1f4e79", lw=1.2)
-    loffsets = {5: (10, 10), 50: (14, -20), 200: (12, 10)}
+    y_frac = {5: 0.55, 50: 0.22, 200: 0.45}
     for k in (5, 50, 200):
         ax1.axvline(k, color="#c00000", ls=":", lw=1.0)
-        ax1.annotate(
-            rf"$k={k}$：$\sigma_{{{k}}}={s[k - 1]:.2f}$",
-            xy=(k, s[k - 1]),
-            xytext=loffsets[k],
-            textcoords="offset points",
-            fontsize=7.5,
-            color="#c00000",
-            arrowprops=dict(arrowstyle="-", color="#c00000", lw=0.6),
-        )
+        ax1.text(k + 8, float(s.max()) * y_frac[k], f"k={k}", color="#c00000", fontsize=7.5, va="center")
     ax1.set_xlabel("奇异值序号 i")
     ax1.set_ylabel(r"奇异值 $\sigma_i$（对数坐标）")
-    ax1.set_title("奇异值按指数式快速衰减")
+    ax1.set_title("奇异值随序号快速衰减")
     ax1.set_xlim(1, s.size)
     plain_log_ticks(ax1, "y")
 
     ax2.plot(idx, 100.0 * eta, color="#2e7d32", lw=1.4)
-    ax2.axhline(99.9, color="#c00000", ls=":", lw=1.0)
-    ax2.text(s.size * 0.03, 97.35, "99.9% 能量线", color="#c00000", fontsize=7.5, va="center")
-    positions = {5: (45, 98.85), 50: (185, 98.25), 200: (330, 97.72)}
-    for k in (5, 50, 200):
-        ax2.plot([k], [100.0 * eta[k - 1]], "o", color="#c00000", ms=4)
-        ax2.annotate(
-            rf"$k={k}$：{100.0 * eta[k - 1]:.2f}%",
-            xy=(k, 100.0 * eta[k - 1]),
-            xytext=positions[k],
-            textcoords="data",
-            fontsize=7.5,
-            arrowprops=dict(arrowstyle="-", color="0.45", lw=0.5),
-        )
+    ax2.axhline(95.0, color="#c00000", ls=":", lw=1.0)
+    ax2.text(s.size * 0.52, 95.5, f"95% 能量线（k={k95}）", color="#c00000", fontsize=7.5, va="bottom")
     ax2.set_xlabel("保留的奇异值个数 k")
     ax2.set_ylabel(r"累计能量占比 $\eta_k$ / %")
-    ax2.set_title("能量几乎全在前几个奇异值上")
+    ax2.set_title("累计能量随 k 缓慢趋近 100%")
     ax2.set_xlim(1, s.size)
-    ax2.set_ylim(max(90.0, 100.0 * eta[0] - 2.0), 100.15)
+    bottom = min(90.0, 100.0 * eta[0] - 2.0)
+    ax2.set_ylim(bottom, 100.6)
 
-    fig.suptitle("奇异值谱：为什么可以只保留前 k 个", fontsize=9.5)
+    fig.suptitle("奇异值谱与累计能量占比", fontsize=9.5)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     save(fig, "fig2_singular_values.png")
 
@@ -190,15 +182,12 @@ def fig3_error_curves(A: np.ndarray, rows: list[dict]) -> None:
     plain_log_ticks(ax1, "y")
 
     ax2.plot(ks, psnrs, "o-", color="#2e7d32", lw=1.4, ms=5)
-    for k, p in zip(ks, psnrs):
-        ax2.annotate(f"{p:.2f}", xy=(k, p), xytext=(0, 7), textcoords="offset points",
-                     ha="center", fontsize=7.5)
     ax2.set_xscale("log")
     ax2.set_xticks(ks)
     ax2.set_xticklabels([str(k) for k in ks])
     ax2.set_xlabel("保留的奇异值个数 k")
     ax2.set_ylabel("PSNR / dB")
-    ax2.set_title(f"PSNR 随 k 单调上升（{psnrs[0]:.1f} → {psnrs[-1]:.1f} dB）")
+    ax2.set_title("PSNR 随 k 单调上升")
     ax2.set_ylim(psnrs.min() - 4, psnrs.max() + 5)
 
     fig.suptitle("重建误差随保留奇异值个数的变化", fontsize=9.5)
@@ -206,65 +195,70 @@ def fig3_error_curves(A: np.ndarray, rows: list[dict]) -> None:
     save(fig, "fig3_error_curves.png")
 
 
-def fig4_block_vs_global(rows: list[dict], gap_rows: list[dict]) -> None:
-    """图 4：分块 SVD 与全局 SVD 的 PSNR–压缩率对比与等预算差值。"""
-    series = {
-        "global": ("global", "全局 SVD", "#1f4e79", "-"),
-        "block256": ("block256", "2×2 分块（每块 256×256）", "#c00000", "--"),
-        "block128": ("block128", "4×4 分块（每块 128×128）", "#2e7d32", "-."),
-    }
-    # 只比较“确实省存储”的区间：压缩率 > 0.8 时分块几乎用尽块内秩，已不属于压缩场景
-    window = 0.80
-    rows = [r for r in rows if float(r["compression_ratio"]) <= window]
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.2, 3.0))
+def fig4_block_vs_global(gap_rows: list[dict]) -> None:
+    """图 4：同一压缩率下全局 SVD 与 2×2 分块 SVD 的 PSNR 对比。
 
-    for key, (method, label, color, ls) in series.items():
-        pts = sorted((r for r in rows if r["method"] == method), key=lambda r: float(r["compression_ratio"]))
-        cr = np.array([float(p["compression_ratio"]) for p in pts])
-        psnr = np.array([float(p["psnr"]) for p in pts])
-        ax1.plot(cr, psnr, ls, color=color, lw=1.3, label=label)
-
-    # 全局曲线在主导 k 网格上的取样点
-    main = sorted((r for r in rows if r["method"] == "global"), key=lambda r: int(r["k"]))
-    main = [r for r in main if int(r["k"]) in {5, 10, 20, 50, 100, 200}]
-    ax1.plot([float(r["compression_ratio"]) for r in main], [float(r["psnr"]) for r in main],
-             "o", color="#1f4e79", ms=4, label="k = 5/10/20/50/100/200")
-    ax1.set_xscale("log")
-    ax1.set_xlim(0.014, 0.9)
-    ax1.set_xticks([0.02, 0.05, 0.1, 0.2, 0.5])
-    ax1.set_xlabel("压缩率 ρ（存储元素数之比，越小越省）")
-    ax1.set_ylabel("PSNR / dB")
-    ax1.set_title(f"同样压缩率下，全局 SVD 的 PSNR 更高（只画 ρ ≤ {window:.2f}）")
-    ax1.legend(loc="upper left", fontsize=7.5)
-    plain_log_ticks(ax1, "x")
-
+    为便于阅读，只画两种方法的分组柱状图；4×4 分块的结果与二者相差很小，
+    在图下方用一行小字说明，避免三条曲线 + 差值柱状图带来的阅读负担。
+    """
     ks = [int(r["k_global"]) for r in gap_rows]
-    gap256 = [float(r["gap256"]) for r in gap_rows]
-    gap128 = [float(r["gap128"]) for r in gap_rows]
+    psnr_global = [float(r["psnr_global"]) for r in gap_rows]
+    psnr_block = [float(r["psnr_block256"]) for r in gap_rows]
+    gaps = [float(r["gap256"]) for r in gap_rows]
+
     x = np.arange(len(ks))
     width = 0.38
-    b1 = ax2.bar(x - width / 2, gap256, width, color="#c00000", label="2×2 分块")
-    b2 = ax2.bar(x + width / 2, gap128, width, color="#2e7d32", label="4×4 分块")
+    fig, ax = plt.subplots(figsize=(6.8, 3.2))
+    b1 = ax.bar(x - width / 2, psnr_global, width, color="#1f4e79", label="全局 SVD")
+    b2 = ax.bar(x + width / 2, psnr_block, width, color="#c0504d", label="2×2 分块 SVD")
     for bars in (b1, b2):
         for bar in bars:
-            ax2.annotate(f"{bar.get_height():.2f}", xy=(bar.get_x() + bar.get_width() / 2, bar.get_height()),
-                         xytext=(0, 2), textcoords="offset points", ha="center", fontsize=7)
-    ax2.set_xticks(x)
-    ax2.set_xticklabels([str(k) for k in ks])
-    ax2.set_xlabel("全局 SVD 的 k（各柱对应同一压缩率）")
-    ax2.set_ylabel("PSNR 差值（全局 - 分块）/ dB")
-    ax2.set_title("等存储预算下的差值：越大说明分块越吃亏")
-    ax2.legend(loc="upper left", fontsize=7.5)
-    ax2.set_ylim(0, max(gap256 + gap128) * 1.18)
-
-    fig.suptitle("分块 SVD 与全局 SVD：同一存储预算下的公平比较", fontsize=9.5)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+            ax.annotate(f"{bar.get_height():.1f}",
+                        xy=(bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                        xytext=(0, 2), textcoords="offset points", ha="center", fontsize=6.5)
+    ax.set_xticks(x)
+    ax.set_xticklabels([str(k) for k in ks])
+    ax.set_xlabel("全局 SVD 的 k（各柱对应同一压缩率）")
+    ax.set_ylabel("PSNR / dB")
+    ax.set_ylim(0, max(psnr_global + psnr_block) * 1.22)
+    ax.legend(loc="upper left", fontsize=8)
+    ax.set_title("同一压缩率下两种方法的重建质量几乎相同", fontsize=9.5)
+    fig.text(0.5, 0.012,
+             "注：4×4 分块 SVD 的趋势与 2×2 相近，完整数据见 results/block_gap.csv",
+             ha="center", fontsize=7)
+    fig.tight_layout(rect=(0, 0.05, 1, 1))
     save(fig, "fig4_block_vs_global.png")
+
+
+def resolve_image(source_path: Path, cli_image: Path | None) -> tuple[Path, dict]:
+    """确定本次绘图使用的图片，并校验它与 source.json 记录的是同一张。
+
+    这样可以避免“换了图但只跑 plots.py”或“experiment 与 plots 用不同图”导致的
+    图文不一致：只要图片的 SHA-256 与数据来源记录不同，就直接报错退出。
+    """
+    if not source_path.exists():
+        print("错误：缺少 results/source.json，请先运行 python src/experiment.py", file=sys.stderr)
+        raise SystemExit(2)
+    source = json.loads(source_path.read_text(encoding="utf-8"))
+    image = cli_image if cli_image is not None else (ROOT / source["image"])
+    if not image.exists():
+        print(f"错误：找不到图片 {image}", file=sys.stderr)
+        raise SystemExit(2)
+    digest = hashlib.sha256(image.read_bytes()).hexdigest()
+    if digest != source["sha256"]:
+        print(
+            "错误：图片与 results/source.json 记录不一致（图片已更换，但数据尚未重算）。\n"
+            "请先运行：python src/experiment.py",
+            file=sys.stderr,
+        )
+        raise SystemExit(3)
+    return image, source
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="生成课程报告所需的 4 张图")
-    parser.add_argument("--image", type=Path, default=ROOT / "data" / "test_image.jpg")
+    parser.add_argument("--image", type=Path, default=None,
+                        help="默认使用 results/source.json 中记录的实验图片")
     parser.add_argument("--size", type=int, default=512)
     parser.add_argument("--results", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
@@ -277,15 +271,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"错误：缺少 {path}，请先运行 python src/experiment.py", file=sys.stderr)
             return 2
 
+    image, source = resolve_image(args.results / "source.json", args.image)
     font = setup_style()
     print(f"中文字体：{font}")
+    print(f"实验图片：{source['image']}（SHA-256 前 8 位 {source['sha256'][:8]}）")
     rows = read_csv(metrics_path)
-    A = core.load_gray_image(args.image, size=args.size)
+    A = core.load_gray_image(image, size=args.size)
 
-    fig1_reconstruction(args.image, args.size, rows)
+    fig1_reconstruction(image, args.size, rows)
     fig2_singular_values(A)
     fig3_error_curves(A, rows)
-    fig4_block_vs_global(read_csv(curves_path), read_csv(gap_path))
+    fig4_block_vs_global(read_csv(gap_path))
     return 0
 
 

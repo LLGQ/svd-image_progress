@@ -41,6 +41,7 @@ DEFAULT_OUTDIR = ROOT / "results"
 DEFAULT_K = (5, 10, 20, 50, 100, 200)
 BLOCK_SIZES = (256, 128)
 DENSE_MAX_K = 200  # 对比曲线的 k 上限（分块时再按块边长截断）
+TARGET_PSNR = (30, 35, 40, 45, 50)  # 表 2：按目标 PSNR 反解所需 k
 
 
 def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
@@ -283,19 +284,73 @@ def main(argv: list[str] | None = None) -> int:
             f"(差 {row['gap256']:+.2f}) | 4x4 {row['psnr_block128']:.2f} dB (差 {row['gap128']:+.2f})"
         )
 
+    # ---- 按目标 PSNR 反解所需 k（报告表 2） ------------------------------
+    target_rows = []
+    rank = int(min(M, N))
+    for target in TARGET_PSNR:
+        k_req = core.k_for_psnr(s, target, M, N)
+        Ak = core.reconstruct(info["U"], s, info["Vt"], k_req)
+        target_rows.append(
+            {
+                "target_psnr": target,
+                "k": int(k_req),
+                "storage_elements": core.storage_elements(k_req, M, N),
+                "compression_ratio": core.compression_ratio(k_req, M, N),
+                "psnr_measured": core.psnr(core.mse(A, Ak)),
+                "energy_ratio": core.energy_ratio(s, k_req),
+                "note": "已达满秩，失去压缩意义" if k_req >= rank else "",
+            }
+        )
+    target_path = outdir / "target_k.csv"
+    with open(target_path, "w", newline="", encoding="utf-8") as fh:
+        fields = ["target_psnr", "k", "storage_elements", "compression_ratio", "psnr_measured", "energy_ratio", "note"]
+        writer = csv.DictWriter(fh, fieldnames=fields)
+        writer.writeheader()
+        for row in target_rows:
+            writer.writerow(
+                {
+                    "target_psnr": row["target_psnr"],
+                    "k": row["k"],
+                    "storage_elements": row["storage_elements"],
+                    "compression_ratio": f"{row['compression_ratio']:.6f}",
+                    "psnr_measured": f"{row['psnr_measured']:.4f}",
+                    "energy_ratio": f"{row['energy_ratio']:.6f}",
+                    "note": row["note"],
+                }
+            )
+    print(f"已写出：{target_path.relative_to(ROOT)}  （{len(target_rows)} 行）")
+    print("按目标 PSNR 反解所需 k：")
+    for row in target_rows:
+        print(
+            f"  ≥{row['target_psnr']} dB -> k={row['k']:>3}  ρ={row['compression_ratio']:.4f}  "
+            f"实测 {row['psnr_measured']:.2f} dB  {row['note']}"
+        )
+
     # ---- 图像来源与运行环境 ---------------------------------------------
     k95 = core.k_for_energy(s, 0.95)
+    try:
+        image_rel = image_path.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        image_rel = str(image_path)
     source = {
-        "image": str(image_path.relative_to(ROOT)) if image_path.is_relative_to(ROOT) else str(image_path),
+        "image": image_rel,
         "original_size": original_size,
         "processed_size": [int(M), int(N)],
         "sha256": sha256_file(image_path),
-        "bytes": image_path.stat().st_size,
+        "image_bytes": image_path.stat().st_size,
+        "sigma": {
+            "sigma_1": float(s[0]),
+            "sigma_5": float(s[4]),
+            "sigma_50": float(s[49]),
+            "sigma_200": float(s[199]),
+        },
+        "k_grid": [int(k) for k in k_grid],
         "license": "作者自摄，保留所有权利；已去除 EXIF 元数据",
         "preprocess": "EXIF 摆正 -> 灰度 -> 中心裁剪为正方形 -> LANCZOS 缩放到 NxN -> 除以 255 归一化",
         "rank": int(min(M, N)),
         "k_for_energy_95": int(k95),
         "timestamp": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "generated_at": datetime.now().astimezone().isoformat(timespec="seconds"),
         "environment": {
             "python": sys.version.split()[0],
             "numpy": np.__version__,

@@ -34,6 +34,7 @@ __all__ = [
     "cumulative_energy",
     "energy_ratio",
     "k_for_energy",
+    "k_for_psnr",
     "load_gray_image",
     "mse",
     "psnr",
@@ -157,6 +158,21 @@ def k_for_energy(s: np.ndarray, tau: float = 0.95) -> int:
     eta = cumulative_energy(s)
     idx = int(np.searchsorted(eta, tau, side="left")) + 1
     return int(min(max(idx, 1), eta.size))
+
+
+def k_for_psnr(s: np.ndarray, target_db: float, M: int, N: int, peak: float = 1.0) -> int:
+    """给定目标 PSNR（dB），由解析式反解满足要求的最小 k。
+
+    PSNR_k = 10 lg(peak^2 / MSE_k)，故所需 MSE 上限为 peak^2 * 10^(-target/10)，
+    再由 MSE_k = sum_{i>k} s_i^2 / (MN) 得到尾部能量预算，找最小的 k。
+    若 k <= min(M,N) 内无法达到目标，返回 min(M,N)（此时已是满秩）。
+    """
+    target_mse = (peak * peak) * 10.0 ** (-float(target_db) / 10.0)
+    budget = target_mse * float(M * N)
+    s = np.asarray(s, dtype=np.float64)
+    tail = np.cumsum((s * s)[::-1])[::-1]  # tail[i] = sum_{j>=i} s_j^2
+    ok = np.nonzero(tail <= budget)[0]
+    return int(ok[0]) if ok.size else int(s.size)
 
 
 def theory_mse(s: np.ndarray, k: int, M: int, N: int) -> float:
