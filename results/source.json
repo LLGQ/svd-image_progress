@@ -1,0 +1,26 @@
+{
+  "image": "data\\test_image.jpg",
+  "original_size": [
+    4080,
+    3056
+  ],
+  "processed_size": [
+    512,
+    512
+  ],
+  "sha256": "5c7b4084d0d0f1457d930253d300c50386d7fac2fe4d6732e9b6c7b3090002bd",
+  "bytes": 2145715,
+  "license": "作者自摄，保留所有权利；已去除 EXIF 元数据",
+  "preprocess": "EXIF 摆正 -> 灰度 -> 中心裁剪为正方形 -> LANCZOS 缩放到 NxN -> 除以 255 归一化",
+  "rank": 512,
+  "k_for_energy_95": 1,
+  "timestamp": "2026-12-02T19:03:02+08:00",
+  "environment": {
+    "python": "3.11.18",
+    "numpy": "2.3.5",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2",
+    "pillow": "13.0.0",
+    "scikit_image": "0.26.0"
+  }
+}
