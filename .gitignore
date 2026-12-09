@@ -19,7 +19,5 @@ Thumbs.db
 # 本地草稿
 scratch/
 
-# 实验数据
-*.npy
-*.npz
+# 实验导出
 report/
