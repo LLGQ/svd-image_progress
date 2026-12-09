@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
     if code:
         print(f"绘图失败（退出码 {code}），已停止。", file=sys.stderr)
         return code
-
+    """
     print("=" * 60)
     print("[3/3] 生成 Word 报告")
     report_python = find_report_python()
@@ -81,9 +81,9 @@ def main(argv: list[str] | None = None) -> int:
     if code:
         print(f"报告生成失败（退出码 {code}）", file=sys.stderr)
         return code
-
-    print("=" * 60)
-    print("全部完成：results/metrics.csv、results/figures/*.png、report/课程报告.docx 均已更新。")
+    """
+    #print("=" * 60)
+    #print("全部完成：results/metrics.csv、results/figures/*.png、report/课程报告.docx 均已更新。")
     return 0
 
 

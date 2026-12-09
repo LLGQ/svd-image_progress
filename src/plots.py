@@ -18,6 +18,7 @@ import json
 import sys
 import time
 from pathlib import Path
+import pandas as pd
 
 import matplotlib
 
@@ -118,6 +119,71 @@ def fig1_reconstruction(image_path: Path, size: int, rows: list[dict]) -> None:
     fig.tight_layout(rect=(0, 0, 1, 0.96))
     save(fig, "fig1_reconstruction.png")
 
+def save_reconstructions(image_path: Path, size: int, ks=(5, 20, 50, 100, 200)) -> None:
+    """把原图和每个 k 的重建图单独保存到 results/figures/recon/ 下。"""
+    A = core.load_gray_image(image_path, size=size)
+    U, s, Vt = core.svd_decompose(A)
+    outdir = FIGDIR / "recon"
+    outdir.mkdir(parents=True, exist_ok=True)
+
+    # 原图也存一份，方便对比
+    fig, ax = plt.subplots(figsize=(3, 3))
+    ax.imshow(np.clip(A, 0, 1), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+    ax.set_axis_off()
+    fig.savefig(outdir / "original.png", dpi=200, bbox_inches="tight", pad_inches=0)
+    plt.close(fig)
+
+    for k in ks:
+        Ak = core.reconstruct(U, s, Vt, k)
+        fig, ax = plt.subplots(figsize=(3, 3))
+        ax.imshow(np.clip(Ak, 0, 1), cmap="gray", vmin=0, vmax=1, interpolation="nearest")
+        ax.set_axis_off()
+        fig.savefig(outdir / f"recon_k{k:03d}.png", dpi=200, bbox_inches="tight", pad_inches=0)
+        plt.close(fig)
+        print(f"已保存：{(outdir / f'recon_k{k:03d}.png').relative_to(ROOT)}")
+
+def report_storage_sizes(A: np.ndarray, image_path: Path, ks=(5, 20, 50, 100, 200)) -> None:
+    """物理存储占用测试：对比原矩阵和不同 k 值下保存的 npz 文件大小。"""
+    M, N = A.shape
+    outdir = FIGDIR / "storage"
+    outdir.mkdir(parents=True, exist_ok=True)
+    
+    # 1. 保存原矩阵
+    orig_file = outdir / "original_matrix.npy"
+    np.save(orig_file, A)
+    orig_kb = orig_file.stat().st_size / 1024.0
+    
+    # 2. 分解并保存不同 k 的 npz
+    U, s, Vt = core.svd_decompose(A)
+    rows = [{"k": "原图", "理论元素数": M*N, "文件大小(KB)": round(orig_kb, 2), "物理压缩倍数": "1.00x"}]
+    
+    print("\n==== 物理存储空间测试 ====")
+    print(f"{'k':>4} | {'理论元素数':>10} | {'实际文件(KB)':>12} | {'物理压缩倍数':>12}")
+    print("-" * 55)
+    print(f"{'原图':>4} | {M*N:>10} | {orig_kb:>12.2f} | {'1.00x':>12}")
+    
+    for k in ks:
+        svd_file = outdir / f"svd_k{k:03d}.npz"
+        np.savez_compressed(svd_file, U=U[:, :k], s=s[:k], Vt=Vt[:k, :])
+        
+        svd_kb = svd_file.stat().st_size / 1024.0
+        theoretical_elems = core.storage_elements(k, M, N)
+        factor = orig_kb / svd_kb
+        
+        print(f"{k:>4} | {theoretical_elems:>10} | {svd_kb:>12.2f} | {factor:>11.2f}x")
+        
+        rows.append({
+            "k": k,
+            "理论元素数": theoretical_elems,
+            "文件大小(KB)": round(svd_kb, 2),
+            "物理压缩倍数": f"{factor:.2f}x"
+        })
+        
+    # 导出为 CSV 方便填报告
+    df = pd.DataFrame(rows)
+    csv_path = RESULTS / "storage_comparison.csv"
+    df.to_csv(csv_path, index=False, encoding="utf-8-sig")
+    print(f"已写出存储对比表：{csv_path.relative_to(ROOT)}")
 
 def fig2_singular_values(A: np.ndarray) -> None:
     """图 2：奇异值衰减（半对数）与累计能量占比。
@@ -194,13 +260,13 @@ def fig3_error_curves(A: np.ndarray, rows: list[dict]) -> None:
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     save(fig, "fig3_error_curves.png")
 
-
+"""
 def fig4_block_vs_global(gap_rows: list[dict]) -> None:
-    """图 4：同一压缩率下全局 SVD 与 2×2 分块 SVD 的 PSNR 对比。
+    #图 4：同一压缩率下全局 SVD 与 2×2 分块 SVD 的 PSNR 对比。
 
-    为便于阅读，只画两种方法的分组柱状图；4×4 分块的结果与二者相差很小，
-    在图下方用一行小字说明，避免三条曲线 + 差值柱状图带来的阅读负担。
-    """
+    #为便于阅读，只画两种方法的分组柱状图；4×4 分块的结果与二者相差很小，
+    #在图下方用一行小字说明，避免三条曲线 + 差值柱状图带来的阅读负担。
+    
     ks = [int(r["k_global"]) for r in gap_rows]
     psnr_global = [float(r["psnr_global"]) for r in gap_rows]
     psnr_block = [float(r["psnr_block256"]) for r in gap_rows]
@@ -227,6 +293,46 @@ def fig4_block_vs_global(gap_rows: list[dict]) -> None:
              "注：4×4 分块 SVD 的趋势与 2×2 相近，完整数据见 results/block_gap.csv",
              ha="center", fontsize=7)
     fig.tight_layout(rect=(0, 0.05, 1, 1))
+    save(fig, "fig4_block_vs_global.png")
+"""
+def fig4_block_vs_global(gap_rows: list[dict]) -> None:
+    """图 4：同一压缩率下全局 SVD、2×2 分块与 4×4 分块 SVD 的 PSNR 对比。"""
+    ks = [int(r["k_global"]) for r in gap_rows]
+    psnr_global = [float(r["psnr_global"]) for r in gap_rows]
+    psnr_block256 = [float(r["psnr_block256"]) for r in gap_rows]  # 2x2 分块
+    psnr_block128 = [float(r["psnr_block128"]) for r in gap_rows]  # 4x4 分块
+
+    x = np.arange(len(ks))
+    width = 0.25  # 因为有3根柱子，宽度调小一点避免重叠
+    
+    fig, ax = plt.subplots(figsize=(7.5, 3.5)) # 稍微加宽一点图幅
+    
+    # 画三组柱子
+    b1 = ax.bar(x - width, psnr_global, width, color="#1f4e79", label="全局 SVD")
+    b2 = ax.bar(x, psnr_block256, width, color="#c0504d", label="2×2 分块 SVD")
+    b3 = ax.bar(x + width, psnr_block128, width, color="#9bbb59", label="4×4 分块 SVD")
+    
+    # 在柱子上标注数值
+    for bars in (b1, b2, b3):
+        for bar in bars:
+            ax.annotate(f"{bar.get_height():.1f}",
+                        xy=(bar.get_x() + bar.get_width() / 2, bar.get_height()),
+                        xytext=(0, 2), textcoords="offset points", ha="center", fontsize=6.5)
+            
+    ax.set_xticks(x)
+    ax.set_xticklabels([str(k) for k in ks])
+    ax.set_xlabel("全局 SVD 的 k（各柱对应同一压缩率）")
+    ax.set_ylabel("PSNR / dB")
+    
+    # 动态调整 y 轴上限
+    max_y = max(psnr_global + psnr_block256 + psnr_block128)
+    ax.set_ylim(0, max_y * 1.25)
+    
+    ax.legend(loc="upper left", fontsize=8)
+    ax.set_title("同一压缩率下三种方法的重建质量对比", fontsize=9.5)
+    
+    # 删除了原来底下那行“注：4x4分块趋势相近”的小字，因为现在已经画出来了
+    fig.tight_layout()
     save(fig, "fig4_block_vs_global.png")
 
 
@@ -279,9 +385,11 @@ def main(argv: list[str] | None = None) -> int:
     A = core.load_gray_image(image, size=args.size)
 
     fig1_reconstruction(image, args.size, rows)
+    save_reconstructions(image, args.size)
     fig2_singular_values(A)
     fig3_error_curves(A, rows)
     fig4_block_vs_global(read_csv(gap_path))
+    report_storage_sizes(A, image)
     return 0
 
 

@@ -4,7 +4,9 @@ __pycache__/
 .venv/
 venv/
 .ipynb_checkpoints/
-
+envstart.bat
+要求大纲.txt
+src/checkenv.py
 # 系统与编辑器
 .DS_Store
 Thumbs.db
@@ -14,5 +16,11 @@ Thumbs.db
 # Word 临时文件
 ~$*.docx
 
-# 本地草稿（不进入仓库）
+# 本地草稿
 scratch/
+
+# 实验数据
+*.npy
+*.npz
+results/
+report/

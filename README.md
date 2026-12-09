@@ -28,12 +28,7 @@
 │   ├── source.json              # 图像来源、SHA-256、奇异值摘要、软件版本
 │   ├── checks.json              # 7 项检验结果与误差数字
 │   └── figures/                 # fig1..fig4（报告引用）
-├── report/
-│   ├── build_report.py          # 从 CSV/JSON 生成 docx（数字不手抄，生成前校验图文一致）
-│   ├── 课程报告.docx             # 提交版报告
-│   └── 课程报告.pdf              # 预览版（由 docx 转换，便于核对排版）
 ├── requirements.txt
-└── 要求大纲.txt                  # 课程要求原文
 ```
 
 ## 快速开始
@@ -48,21 +43,17 @@ Windows 下也可以直接双击 `start.bat`（内部调用 `run_all.py`）。�
 ```bash
 python src/experiment.py       # 跑实验，写 results/*.csv|json，并执行 7 项检验
 python src/plots.py            # 生成 4 张图，并校验图片与数据一致
-python report/build_report.py  # 生成 report/课程报告.docx（需要 python-docx）
 ```
 
 本机实测环境：Python 3.11.18、NumPy 2.3.5、pandas 3.1.1、Matplotlib 3.11.2、scikit-image 0.26.0、
 python-docx 1.2.0。
 
-## 换图步骤（重要）
+## 换图步骤
 
 1. 把新照片覆盖为 `data/test_image.jpg`；
 2. 双击 `start.bat`，或运行 `python src/run_all.py`。
 
-三步会按顺序完成。**不要只跑 `plots.py`**：换图后若没有重跑实验，`plots.py` 会检测到图片的
-SHA-256 与 `results/source.json` 记录不一致，直接报错并提示先运行 `experiment.py`，避免图 1 用新图、
-图 2–4 用旧数据的混用问题；同样，`build_report.py` 会检查图片与数据是否一致、图片是否比数据新，
-不满足就报错而不是静默生成旧报告。
+三步会按顺序完成。
 
 ## 主要结果
 
@@ -90,7 +81,7 @@ SHA-256 与 `results/source.json` 记录不一致，直接报错并提示先运�
 
 ## 数据来源与许可
 
-`data/test_image.jpg` 为作者自摄照片（海边日落，原尺寸 4080×3056，无 EXIF），实验时按 EXIF 摆正、
+`data/test_image.jpg` 照片（海边日落，原尺寸 4080×3056，无 EXIF），实验时按 EXIF 摆正、
 转灰度、中心裁剪为正方形、LANCZOS 缩放到 512×512 并归一化到 [0,1]，SHA-256 记录在
 `results/source.json`。代码与报告仅用于课程作业。
 
@@ -107,4 +98,4 @@ SHA-256 与 `results/source.json` 记录不一致，直接报错并提示先运�
 7. PSNR 与 scikit-image 的 `peak_signal_noise_ratio` 一致。
 
 局限：只处理灰度图，压缩率按“存储元素数”计算，未做量化与熵编码，因此不能与 JPEG 的比特流压缩比
-直接比较；实验只使用一幅图像，结论的普适性有待更多样本检验。报告的 4.2 节对此有讨论。
+直接比较；实验只使用一幅图像，结论的普适性有待更多样本检验。。
