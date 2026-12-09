@@ -38,15 +38,14 @@
 pip install -r requirements.txt
 python src/run_all.py          # 实验 → 绘图 
 ```
-因为本地电脑python环境已经错乱，无法通过cmd命令进入解释器，所以采用绝对路径法启动python解释器运行代码
-正常可以直接运行`run_all.py`脚本启动
-Windows 下也可以直接双击 `start.bat`（内部调用 `run_all.py`）。分步执行：
-
+因为本地电脑python环境已经错乱，无法通过cmd命令进入解释器，所以采用绝对路径法启动python解释器运行代码：
+直接双击 `start.bat`（内部调用 `run_all.py`）。分步执行：
 ```bash
 python src/experiment.py       # 跑实验，写 results/*.csv|json，并执行 7 项检验
 python src/plots.py            # 生成 4 张图，并校验图片与数据一致
 ```
 
+正常可以直接运行`run_all.py`脚本启动；
 实测环境：Python 3.11.18、NumPy 2.3.5、pandas 3.1.1、Matplotlib 3.11.2、scikit-image 0.26.0、
 python-docx 1.2.0。
 
