@@ -45,7 +45,8 @@ python src/experiment.py       # 跑实验，写 results/*.csv|json，并执行 
 python src/plots.py            # 生成 4 张图，并校验图片与数据一致
 ```
 
-正常可以直接运行`run_all.py`脚本启动；
+正常可以直接运行`run_all.py`脚本启动；  
+
 实测环境：Python 3.11.18、NumPy 2.3.5、pandas 3.1.1、Matplotlib 3.11.2、scikit-image 0.26.0、
 python-docx 1.2.0。
 
