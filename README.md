@@ -6,7 +6,7 @@
 并用实验验证 Eckart–Young 定理给出的误差解析式。
 
 - 主数据：[results/metrics.csv](results/metrics.csv)；分块对比：[results/block_gap.csv](results/block_gap.csv)
-- 图：[results/figures/](results/figures/) 下 4 张 PNG，报告中的图与它们一一对应
+- 图：[results/figures/](results/figures/) 下 4 张 PNG
 
 ![重建对比](results/figures/fig1_reconstruction.png)
 
@@ -21,6 +21,15 @@
 │   ├── plots.py                 # 生成 4 张图（会校验图片与数据是否一致）
 │   └── run_all.py               # 一键运行：实验 → 绘图 → 报告
 ├── results/
+│   ├── metrics.csv              # k、存储元素数、压缩率、MSE、PSNR、累计能量
+│   ├── metrics_block.csv        # 全局 / 2×2 / 4×4 分块的 PSNR–压缩率曲线
+│   ├── block_gap.csv            # 同一压缩率下全局与分块的 PSNR 对比
+│   ├── target_k.csv             # 按目标 PSNR 反解所需的最小 k
+│   ├── source.json              # 图像来源、SHA-256、奇异值摘要、软件版本
+│   ├── checks.json              # 7 项检验结果与误差数字
+│   └── figures/                 # fig1..fig4（报告引用）
+│		├──recon/				 #原图和处理重建后的图像
+│       ├──storage/				 #原图和处理后的图像保存为np矩阵格式
 ├── requirements.txt
 ```
 
@@ -38,7 +47,7 @@ python src/experiment.py       # 跑实验，写 results/*.csv|json，并执行 
 python src/plots.py            # 生成 4 张图，并校验图片与数据一致
 ```
 
-本机实测环境：Python 3.11.18、NumPy 2.3.5、pandas 3.1.1、Matplotlib 3.11.2、scikit-image 0.26.0、
+实测环境：Python 3.11.18、NumPy 2.3.5、pandas 3.1.1、Matplotlib 3.11.2、scikit-image 0.26.0、
 python-docx 1.2.0。
 
 ## 换图步骤
@@ -61,7 +70,7 @@ python-docx 1.2.0。
 
 压缩率按 $\rho_k=k(M+N+1)/(MN)$（存储元素数之比，越小越省）计算；512×512 原图共 262 144 个元素。
 
-结论要点（详见报告第 3、4 章）：
+结论要点：
 
 1. **压缩率与质量此消彼长**：k=50 时以 19.55% 的存储达到 34.64 dB，k=200 时以 78.20% 的存储达到
    53.31 dB——后者几乎不省存储。
@@ -76,7 +85,7 @@ python-docx 1.2.0。
 
 `data/test_image.jpg` 照片（海边日落，原尺寸 4080×3056，无 EXIF），实验时按 EXIF 摆正、
 转灰度、中心裁剪为正方形、LANCZOS 缩放到 512×512 并归一化到 [0,1]，SHA-256 记录在
-`results/source.json`。代码与报告仅用于课程作业。
+`results/source.json`
 
 ## 复现与检验
 
@@ -91,8 +100,6 @@ python-docx 1.2.0。
 7. PSNR 与 scikit-image 的 `peak_signal_noise_ratio` 一致。
 
 局限：只处理灰度图，压缩率按“存储元素数”计算，未做量化与熵编码，因此不能与 JPEG 的比特流压缩比
-直接比较；实验只使用一幅图像，结论的普适性有待更多样本检验。。
+直接比较；实验只使用一幅图像，结论的普适性有待更多样本检验
 =======
-# svd-image_progress
-基于奇异值分解（SVD）的图像压缩实验
->>>>>>> be8c6f90e8fd24b2b00ed5c360b162d3bfa94742
+
