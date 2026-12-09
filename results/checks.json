@@ -1,0 +1,45 @@
+{
+  "all_passed": true,
+  "summary": "7/7 项检验通过",
+  "items": [
+    {
+      "name": "PSNR 随 k 严格单调上升",
+      "passed": true,
+      "detail": "k=5 的 26.45 dB -> k=200 的 53.31 dB"
+    },
+    {
+      "name": "MSE 随 k 严格单调下降",
+      "passed": true,
+      "detail": "2.265e-03 -> 4.662e-06"
+    },
+    {
+      "name": "实测 MSE 与 Eckart-Young 解析值一致",
+      "passed": true,
+      "detail": "最大相对偏差 6.9e-16"
+    },
+    {
+      "name": "压缩率公式 k(M+N+1)/(MN) 与存储元素数一致",
+      "passed": true,
+      "detail": "M=N=512"
+    },
+    {
+      "name": "Parseval 能量恒等式 sum(sigma_i^2) = ||A||_F^2",
+      "passed": true,
+      "detail": "相对偏差 3.2e-16"
+    },
+    {
+      "name": "满秩重建误差接近机器精度",
+      "passed": true,
+      "detail": "MSE = 1.7e-30"
+    },
+    {
+      "name": "PSNR 与 scikit-image 实现一致",
+      "passed": true,
+      "detail": "最大偏差 0.0e+00 dB"
+    }
+  ],
+  "max_rel_mse_error": 6.891676447753275e-16,
+  "parseval_rel_error": 3.162025105977254e-16,
+  "full_rank_mse": 1.68745844485676e-30,
+  "psnr_vs_skimage_max_gap_db": 0.0
+}

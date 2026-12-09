@@ -2,10 +2,9 @@
 # 基于奇异值分解（SVD）的图像压缩实验分析
 
 矩阵分析课程期末报告 + 配套代码仓库。把一幅自摄灰度照片看成 512×512 的实矩阵 $A$，做秩-$k$ 截断
-奇异值分解，用 $A_k=\sum_{i\le k}\sigma_i u_i v_i^{\mathsf T}$ 重建，定量分析**压缩率与重建质量的关系**，
+奇异值分解，对A进行重建，定量分析**压缩率与重建质量的关系**，
 并用实验验证 Eckart–Young 定理给出的误差解析式。
 
-- 报告：[report/课程报告.docx](report/课程报告.docx)（8 页，含封面与参考文献）
 - 主数据：[results/metrics.csv](results/metrics.csv)；分块对比：[results/block_gap.csv](results/block_gap.csv)
 - 图：[results/figures/](results/figures/) 下 4 张 PNG，报告中的图与它们一一对应
 
@@ -22,13 +21,6 @@
 │   ├── plots.py                 # 生成 4 张图（会校验图片与数据是否一致）
 │   └── run_all.py               # 一键运行：实验 → 绘图 → 报告
 ├── results/
-│   ├── metrics.csv              # k、存储元素数、压缩率、MSE、PSNR、累计能量
-│   ├── metrics_block.csv        # 全局 / 2×2 / 4×4 分块的 PSNR–压缩率曲线
-│   ├── block_gap.csv            # 同一压缩率下全局与分块的 PSNR 对比
-│   ├── target_k.csv             # 按目标 PSNR 反解所需的最小 k
-│   ├── source.json              # 图像来源、SHA-256、奇异值摘要、软件版本
-│   ├── checks.json              # 7 项检验结果与误差数字
-│   └── figures/                 # fig1..fig4（报告引用）
 ├── requirements.txt
 ```
 

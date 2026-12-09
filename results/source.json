@@ -1,0 +1,41 @@
+{
+  "image": "data/test_image.jpg",
+  "original_size": [
+    4080,
+    3056
+  ],
+  "processed_size": [
+    512,
+    512
+  ],
+  "sha256": "5c7b4084d0d0f1457d930253d300c50386d7fac2fe4d6732e9b6c7b3090002bd",
+  "image_bytes": 2145715,
+  "sigma": {
+    "sigma_1": 301.5064142499174,
+    "sigma_5": 7.277081735228598,
+    "sigma_50": 1.5802994306129374,
+    "sigma_200": 0.2079812913628229
+  },
+  "k_grid": [
+    5,
+    10,
+    20,
+    50,
+    100,
+    200
+  ],
+  "license": "作者自摄，保留所有权利；已去除 EXIF 元数据",
+  "preprocess": "EXIF 摆正 -> 灰度 -> 中心裁剪为正方形 -> LANCZOS 缩放到 NxN -> 除以 255 归一化",
+  "rank": 512,
+  "k_for_energy_95": 1,
+  "timestamp": "2026-12-05T21:04:18+08:00",
+  "generated_at": "2026-12-05T21:04:18+08:00",
+  "environment": {
+    "python": "3.11.18",
+    "numpy": "2.3.5",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2",
+    "pillow": "13.0.0",
+    "scikit_image": "0.26.0"
+  }
+}

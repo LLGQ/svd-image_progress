@@ -22,5 +22,4 @@ scratch/
 # 实验数据
 *.npy
 *.npz
-results/
 report/
